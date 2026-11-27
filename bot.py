@@ -23,9 +23,10 @@ import requests
 from bs4 import BeautifulSoup
 
 # ── CONFIG ──────────────────────────────────────────────────────────────
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9257344160:AAHqiGOtCJAkXV6Q1qeQLD0e2D-QhOlhzmI")
+# 🔥 NAYA BOT TOKEN YAHAN DAAL DIYA HAI
+BOT_TOKEN = os.getenv("BOT_TOKEN", "9184502953:AAHd1FCuIzS5CPTHWe9tHtBIGwvi2eOxdAg")
 
-# 🔥 YAHAN TERE DONO OWNER IDS DAAL DIYE HAIN
+# 🔥 DONO OWNER IDS
 OWNER_IDS = [8126319504, 5422840524] 
 
 RAVAAN_URL = "https://raavan-leak-osint-pro.vercel.app/650844135/raavan/pro"
@@ -37,17 +38,6 @@ RATE_LIMIT_SEC = 10
 HEADERS = {
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
     "accept-language": "en-IN,en;q=0.9",
-    "dnt": "1",
-    "priority": "u=0, i",
-    "sec-ch-ua": '"Chromium";v="154", "Quetta";v="154", "Not A(Brand";v="99"',
-    "sec-ch-ua-mobile": "?1",
-    "sec-ch-ua-platform": '"Android"',
-    "sec-fetch-dest": "document",
-    "sec-fetch-mode": "navigate",
-    "sec-fetch-site": "none",
-    "sec-fetch-user": "?1",
-    "sec-gpc": "1",
-    "upgrade-insecure-requests": "1",
     "user-agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Mobile Safari/537.36",
 }
 
@@ -55,9 +45,6 @@ TELE_HEADERS = {
     **HEADERS,
     "accept": "application/json, text/plain, */*",
     "referer": "https://tele-to-num-by-dimpiii.vercel.app/",
-    "sec-fetch-dest": "empty",
-    "sec-fetch-mode": "cors",
-    "sec-fetch-site": "same-origin",
 }
 
 NO_RESULT_MARKERS = ["no results found", "at your request, no results", "no records", "nothing found"]
@@ -69,7 +56,7 @@ TG_USER_RE = re.compile(r"^@[A-Za-z0-9_]{5,32}$")
 logging.basicConfig(format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# ── DATABASE (USERS & LOGS) ─────────────────────────────────────────────
+# ── DATABASE ────────────────────────────────────────────────────────────
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
@@ -85,7 +72,7 @@ def init_db():
     conn.close()
 
 def is_user_allowed(user_id):
-    if user_id in OWNER_IDS: return True  # Owner bypass
+    if user_id in OWNER_IDS: return True
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     c.execute("SELECT 1 FROM users WHERE user_id = ?", (user_id,))
@@ -124,7 +111,7 @@ def log_search(user_id, username, query, qtype, status, found_count):
     conn.commit()
     conn.close()
 
-# ── CORE PARSER (RAAVAN & TELEGRAM) ─────────────────────────────────────
+# ── CORE LOGIC ──────────────────────────────────────────────────────────
 def classify_query(q: str) -> str:
     q = q.strip()
     if not q: return "unknown"
@@ -165,7 +152,7 @@ def fetch(session, url, timeout=25, retries=3):
             if a < retries: time.sleep(1.5 * a)
     return None, url, last
 
-def parse_multi_records(html, debug=False):
+def parse_multi_records(html):
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup(["script", "style", "nav", "footer"]):
         tag.decompose()
@@ -238,7 +225,7 @@ def do_raavan_search(query: str):
 
     session = requests.Session()
     url = f"{RAVAAN_URL}?query={quote(normalized, safe='')}"
-    html, final_url, err = fetch(session, url)
+    html, _, err = fetch(session, url)
     
     if html is None: return {"source_name": "Raavan Database", "status": "error", "error": err, "data": []}
     low = html.lower()
@@ -266,11 +253,11 @@ def do_telegram_search(query: str):
 
     if isinstance(data, dict) and data.get("status") is True:
         tg_data = {"tg_id": data.get("tg_id"), "first_name": data.get("first_name"), "username": data.get("username"), "phone": data.get("phone", [])}
-        return {"source_name": "Telegram API (Dimpiii)", "status": "found", "data": [{"source": "Telegram", "data": tg_data}]}
+        return {"source_name": "Telegram API", "status": "found", "data": [{"source": "Telegram", "data": tg_data}]}
 
-    return {"source_name": "Telegram API (Dimpiii)", "status": "not_found", "error": data.get("error", "Not found"), "data": []}
+    return {"source_name": "Telegram API", "status": "not_found", "error": data.get("error", "Not found"), "data": []}
 
-# ── UI FORMATTERS ───────────────────────────────────────────────────────
+# ── FORMATTERS ──────────────────────────────────────────────────────────
 def format_aesthetic_json(combined_result):
     query = combined_result["query"]
     qtype = combined_result["query_type"]
@@ -311,7 +298,7 @@ def format_help_menu():
         "<i>Just type any query directly and I'll auto-detect it.</i>"
     )
 
-# ── ROUTING & HANDLERS ──────────────────────────────────────────────────
+# ── HANDLERS ────────────────────────────────────────────────────────────
 def rate_limit_check(user_id):
     now = time.time()
     if not hasattr(rate_limit_check, "users"): rate_limit_check.users = {}
@@ -323,7 +310,6 @@ async def handle_query(update: Update, context: ContextTypes.DEFAULT_TYPE, query
     user = update.effective_user
     
     if not is_user_allowed(user.id):
-        # Send alert to the FIRST Owner in the list for approval
         primary_admin = OWNER_IDS[0]
         admin_msg = (
             f"🚨 <b>UNAUTHORIZED ACCESS ATTEMPT</b>\n\n"
@@ -374,7 +360,6 @@ async def handle_query(update: Update, context: ContextTypes.DEFAULT_TYPE, query
         logger.error(f"Telegram error: {e}")
         await msg.edit_text("⚠️ An error occurred while formatting the message.")
 
-# ── COMMANDS ────────────────────────────────────────────────────────────
 async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(format_help_menu(), parse_mode=ParseMode.HTML)
 
@@ -426,7 +411,6 @@ async def export_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     output.close()
     await query.message.reply_document(document=io.BytesIO(csv_bytes), filename=f"osint_{combined.get('query', 'result')}.csv")
 
-# ── ADMIN CALLBACKS ─────────────────────────────────────────────────────
 async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
@@ -454,7 +438,6 @@ async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await context.bot.send_message(chat_id=user_id, text="❌ <b>Access Denied.</b>\n\nYour request to use the bot was rejected by the Admin.", parse_mode=ParseMode.HTML)
         except: pass
 
-# ── ADMIN COMMANDS ──────────────────────────────────────────────────────
 async def adduser_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id not in OWNER_IDS: return
     if not context.args: return await update.message.reply_text("Usage: /add <user_id>")
@@ -486,7 +469,6 @@ async def users_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         text += f"• <code>{uid}</code> - {fname} (@{uname or 'None'})\n"
     await update.message.reply_text(text, parse_mode=ParseMode.HTML)
 
-# ── INPUT HANDLERS ──────────────────────────────────────────────────────
 async def num_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args: return await update.message.reply_text("Usage: /num 919811456510")
     await handle_query(update, context, context.args[0], forced_type="num")
@@ -555,6 +537,7 @@ def main():
     init_db()
     print("[*] Starting Bot...")
     
+    # Is line me Updater ka error fix kiya gaya hai
     app = Application.builder().token(BOT_TOKEN).build()
 
     # User Commands
