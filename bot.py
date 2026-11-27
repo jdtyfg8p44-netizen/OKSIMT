@@ -17,7 +17,7 @@ import requests
 from bs4 import BeautifulSoup
 
 # ── CONFIG ──────────────────────────────────────────────────────────────
-BOT_TOKEN = "9184502953:AAHd1FCuIzS5CPTHWe9tHtBIGwvi2eOxdAg"
+BOT_TOKEN = "9257344160:AAHqiGOtCJAkXV6Q1qeQLD0e2D-QhOlhzmI"
 OWNER_IDS = [8126319504, 5422840524] 
 
 RAVAAN_URL = "https://raavan-leak-osint-pro.vercel.app/650844135/raavan/pro"
