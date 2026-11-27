@@ -23,10 +23,7 @@ import requests
 from bs4 import BeautifulSoup
 
 # ── CONFIG ──────────────────────────────────────────────────────────────
-# 🔥 NAYA BOT TOKEN YAHAN DAAL DIYA HAI
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9184502953:AAHd1FCuIzS5CPTHWe9tHtBIGwvi2eOxdAg")
-
-# 🔥 DONO OWNER IDS
+BOT_TOKEN = "9184502953:AAHd1FCuIzS5CPTHWe9tHtBIGwvi2eOxdAg"
 OWNER_IDS = [8126319504, 5422840524] 
 
 RAVAAN_URL = "https://raavan-leak-osint-pro.vercel.app/650844135/raavan/pro"
@@ -537,7 +534,6 @@ def main():
     init_db()
     print("[*] Starting Bot...")
     
-    # Is line me Updater ka error fix kiya gaya hai
     app = Application.builder().token(BOT_TOKEN).build()
 
     # User Commands
